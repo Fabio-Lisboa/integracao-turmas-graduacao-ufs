@@ -1,0 +1,239 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Ofertas e notas do PostgreSQL</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler turmas e metricas</from>
+      <to>Buscar disciplina e departamento</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar disciplina e departamento</from>
+      <to>Buscar semestre</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar semestre</from>
+      <to>Gravar fato_turma</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler dimensao disciplina</from>
+      <to>Buscar disciplina e departamento</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler dimensao semestre</from>
+      <to>Buscar semestre</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler turmas e metricas</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>WITH metricas AS (
+    SELECT id_turma, count(*) AS matriculados, count(nota) AS notas,
+           round(avg(nota)::numeric, 2) AS media_notas,
+           count(*) FILTER (WHERE nota &gt;= 5) AS aprovados,
+           count(*) FILTER (WHERE nota &lt; 5) AS reprovados
+    FROM universidade.cursa GROUP BY id_turma
+)
+SELECT 'UNIVERSIDADE' AS origem, t.id_turma::text AS chave_oferta,
+       t.numero::text AS codigo_turma, t.ano::integer AS ano, t.semestre::integer AS periodo,
+       'UNIVERSIDADE:' || t.cod_disc AS chave_disciplina,
+       coalesce(m.matriculados, 0)::integer AS matriculados, m.media_notas,
+       CASE WHEN m.notas &gt; 0 THEN m.aprovados::integer END AS aprovados,
+       CASE WHEN m.notas &gt; 0 THEN m.reprovados::integer END AS reprovados
+FROM universidade.turma t LEFT JOIN metricas m USING (id_turma)</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar disciplina e departamento</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler dimensao disciplina</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>chave_disciplina</name>
+        <field>chave_cadastro</field>
+      </key>
+      <value>
+        <name>disciplina_id</name>
+        <rename>disciplina_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+      <value>
+        <name>departamento_responsavel_id</name>
+        <rename>departamento_responsavel_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar semestre</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler dimensao semestre</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>ano</name>
+        <field>ano</field>
+      </key>
+      <key>
+        <name>periodo</name>
+        <field>periodo</field>
+      </key>
+      <value>
+        <name>semestre_id</name>
+        <rename>semestre_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>570</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar fato_turma</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>fato_turma</table>
+      <key>
+        <name>origem</name>
+        <field>origem</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <key>
+        <name>chave_oferta</name>
+        <field>chave_oferta</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>origem</name>
+        <rename>origem</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>chave_oferta</name>
+        <rename>chave_oferta</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>codigo_turma</name>
+        <rename>codigo_turma</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>semestre_id</name>
+        <rename>semestre_id</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>disciplina_id</name>
+        <rename>disciplina_id</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>departamento_responsavel_id</name>
+        <rename>departamento_responsavel_id</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>matriculados</name>
+        <rename>matriculados</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>media_notas</name>
+        <rename>media_notas</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>aprovados</name>
+        <rename>aprovados</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>reprovados</name>
+        <rename>reprovados</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>800</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler dimensao disciplina</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT chave_cadastro, disciplina_id, departamento_responsavel_id
+FROM dw.dim_disciplina WHERE chave_cadastro LIKE 'UNIVERSIDADE:%'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>250</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler dimensao semestre</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT ano, periodo, semestre_id FROM dw.dim_semestre</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>250</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>

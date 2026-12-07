@@ -1,0 +1,16 @@
+{
+  "name": "dw_turmas",
+  "rdbms": {
+    "POSTGRESQL": {
+      "pluginId": "POSTGRESQL",
+      "pluginName": "PostgreSQL",
+      "accessType": 0,
+      "hostname": "${DW_HOST}",
+      "port": "${DW_PORT}",
+      "databaseName": "dw_turmas",
+      "username": "hop_etl",
+      "password": "${DW_PASSWORD}",
+      "attributes": {}
+    }
+  }
+}

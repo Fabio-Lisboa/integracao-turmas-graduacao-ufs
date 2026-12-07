@@ -1,0 +1,129 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Departamentos e semestres do PostgreSQL</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler departamentos</from>
+      <to>Gravar dim_departamento</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler semestres</from>
+      <to>Gravar dim_semestre</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler departamentos</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>SELECT 'UNIVERSIDADE:' || cod_depto AS chave_cadastro, cod_depto AS codigo, nome
+FROM universidade.departamento</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar dim_departamento</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_departamento</table>
+      <key>
+        <name>chave_cadastro</name>
+        <field>chave_cadastro</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>chave_cadastro</name>
+        <rename>chave_cadastro</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>codigo</name>
+        <rename>codigo</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>nome</name>
+        <rename>nome</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler semestres</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>SELECT ano::integer AS ano, semestre::integer AS periodo FROM universidade.semestre</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>440</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar dim_semestre</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>Y</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_semestre</table>
+      <key>
+        <name>ano</name>
+        <field>ano</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <key>
+        <name>periodo</name>
+        <field>periodo</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>ano</name>
+        <rename>ano</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>periodo</name>
+        <rename>periodo</rename>
+        <update>N</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>440</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>

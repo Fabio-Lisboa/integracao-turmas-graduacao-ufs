@@ -1,0 +1,18 @@
+{
+  "name": "universidade_db",
+  "rdbms": {
+    "POSTGRESQL": {
+      "pluginId": "POSTGRESQL",
+      "pluginName": "PostgreSQL",
+      "accessType": 0,
+      "hostname": "${PG_ORIGEM_HOST}",
+      "port": "5432",
+      "databaseName": "universidade_db",
+      "username": "hop_reader",
+      "password": "${PG_ORIGEM_PASSWORD}",
+      "attributes": {
+        "EXTRA_OPTION_POSTGRESQL.sslmode": "require"
+      }
+    }
+  }
+}

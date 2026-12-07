@@ -1,0 +1,450 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Carregar ofertas de graduacao da UFS</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler turmas da UFS</from>
+      <to>Buscar disciplina</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler disciplinas da UFS</from>
+      <to>Buscar disciplina</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar disciplina</from>
+      <to>Selecionar turmas de graduacao</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar turmas de graduacao</from>
+      <to>Turmas fora do recorte</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar turmas de graduacao</from>
+      <to>Buscar semestre</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler semestres</from>
+      <to>Buscar semestre</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar semestre</from>
+      <to>Identificar oferta no CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Identificar oferta no CSV</from>
+      <to>Gravar ofertas</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler turmas da UFS</name>
+    <type>TextFileInput2</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <enclosure_breaks>Y</enclosure_breaks>
+    <header>Y</header>
+    <nr_headerlines>1</nr_headerlines>
+    <format>mixed</format>
+    <encoding>UTF-8</encoding>
+    <date_format_locale>en_US</date_format_locale>
+    <noempty>Y</noempty>
+    <limit>0</limit>
+    <file>
+      <name>${PROJECT_HOME}/dados/ufs</name>
+      <filemask>.*tur-csv-turmas-de-202[0-6]\.csv</filemask>
+      <exclude_filemask />
+      <file_required>Y</file_required>
+      <include_subfolders>N</include_subfolders>
+      <type>CSV</type>
+      <compression>None</compression>
+    </file>
+    <fields>
+      <field>
+        <name>componente_curricular</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>codigo_componente</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>codigo_turma</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>campus_turma</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>local</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>ano</name>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>periodo</name>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>data_inicio</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>data_fim</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>docentes</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>descricao_horario</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>total_solicitacoes</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>capacidade_aluno</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>matriculados</name>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>tipo</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>data_consolidacao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>situacao_turma</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>modalidade_educacao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+    </fields>
+    <GUI>
+      <xloc>100</xloc>
+      <yloc>120</yloc>
+      <draw>Y</draw>
+    </GUI>
+    <rownum>Y</rownum>
+    <rownumByFile>Y</rownumByFile>
+    <rownum_field>linha_csv</rownum_field>
+  </transform>
+  <transform>
+    <name>Ler disciplinas da UFS</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT codigo, nome, disciplina_id, departamento_responsavel_id
+FROM dw.dim_disciplina WHERE chave_cadastro LIKE 'UFS:%'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>100</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler semestres</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT ano, periodo, semestre_id FROM dw.dim_semestre</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>660</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar disciplina</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler disciplinas da UFS</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>codigo_componente</name>
+        <field>codigo</field>
+      </key>
+      <key>
+        <name>componente_curricular</name>
+        <field>nome</field>
+      </key>
+      <value>
+        <name>disciplina_id</name>
+        <rename>disciplina_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+      <value>
+        <name>departamento_responsavel_id</name>
+        <rename>departamento_responsavel_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>300</xloc>
+      <yloc>120</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Selecionar turmas de graduacao</name>
+    <type>FilterRows</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <send_true_to>Buscar semestre</send_true_to>
+    <send_false_to>Turmas fora do recorte</send_false_to>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>disciplina_id</leftvalue>
+        <function>IS NOT NULL</function>
+        <rightvalue />
+      </condition>
+    </compare>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>480</xloc>
+      <yloc>120</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Turmas fora do recorte</name>
+    <type>Dummy</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>480</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar semestre</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler semestres</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>ano</name>
+        <field>ano</field>
+      </key>
+      <key>
+        <name>periodo</name>
+        <field>periodo</field>
+      </key>
+      <value>
+        <name>semestre_id</name>
+        <rename>semestre_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>690</xloc>
+      <yloc>120</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Identificar oferta no CSV</name>
+    <type>ScriptValueMod</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>chave_unidade</jsScript_name>
+        <jsScript_script>var origem = "UFS";
+var chave_oferta = ano + ":" + linha_csv;</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>origem</name>
+        <rename>origem</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>chave_oferta</name>
+        <rename>chave_oferta</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <GUI>
+      <xloc>890</xloc>
+      <yloc>120</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar ofertas</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>fato_turma</table>
+      <key>
+        <name>origem</name>
+        <field>origem</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <key>
+        <name>chave_oferta</name>
+        <field>chave_oferta</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>origem</name>
+        <rename>origem</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>chave_oferta</name>
+        <rename>chave_oferta</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>codigo_turma</name>
+        <rename>codigo_turma</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>campus</name>
+        <rename>campus_turma</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>semestre_id</name>
+        <rename>semestre_id</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>disciplina_id</name>
+        <rename>disciplina_id</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>departamento_responsavel_id</name>
+        <rename>departamento_responsavel_id</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>matriculados</name>
+        <rename>matriculados</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>1090</xloc>
+      <yloc>120</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>

@@ -1,0 +1,251 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Carregar professores da UFS</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler docentes da UFS</from>
+      <to>Montar chave do professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Montar chave do professor</from>
+      <to>Buscar departamento de lotacao</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler departamentos do DW</from>
+      <to>Buscar departamento de lotacao</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar departamento de lotacao</from>
+      <to>Gravar professores</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler docentes da UFS</name>
+    <type>TextFileInput2</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <enclosure_breaks>Y</enclosure_breaks>
+    <header>Y</header>
+    <nr_headerlines>1</nr_headerlines>
+    <format>mixed</format>
+    <encoding>UTF-8</encoding>
+    <date_format_locale>en_US</date_format_locale>
+    <noempty>Y</noempty>
+    <limit>0</limit>
+    <file>
+      <name>${PROJECT_HOME}/dados/ufs</name>
+      <filemask>.*doc-csv-docentes-da-ufs\.csv</filemask>
+      <exclude_filemask />
+      <file_required>Y</file_required>
+      <include_subfolders>N</include_subfolders>
+      <type>CSV</type>
+      <compression>None</compression>
+    </file>
+    <fields>
+      <field>
+        <name>siape</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>nome</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>tipo_jornada_trabalho</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>formacao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>vinculo</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>categoria</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>classe_funcional</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>lotacao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>data_admissao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+    </fields>
+    <GUI>
+      <xloc>100</xloc>
+      <yloc>120</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Montar chave do professor</name>
+    <type>ScriptValueMod</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>chave_unidade</jsScript_name>
+        <jsScript_script>var chave_cadastro = "UFS:" + siape + ":" + nome;</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>chave_cadastro</name>
+        <rename>chave_cadastro</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <GUI>
+      <xloc>530</xloc>
+      <yloc>120</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler departamentos do DW</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT nome AS unidade, min(departamento_id) AS departamento_id
+FROM dw.dim_departamento
+WHERE chave_cadastro LIKE 'UFS:%'
+GROUP BY nome
+HAVING count(*) = 1</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>530</xloc>
+      <yloc>310</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar departamento de lotacao</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler departamentos do DW</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>lotacao</name>
+        <field>unidade</field>
+      </key>
+      <value>
+        <name>departamento_id</name>
+        <rename>departamento_lotacao_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>770</xloc>
+      <yloc>120</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar professores</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_professor</table>
+      <key>
+        <name>chave_cadastro</name>
+        <field>chave_cadastro</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>chave_cadastro</name>
+        <rename>chave_cadastro</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>nome</name>
+        <rename>nome</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>tipo_jornada_trabalho</name>
+        <rename>tipo_jornada_trabalho</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>formacao</name>
+        <rename>formacao</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>departamento_lotacao_id</name>
+        <rename>departamento_lotacao_id</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>1000</xloc>
+      <yloc>120</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>

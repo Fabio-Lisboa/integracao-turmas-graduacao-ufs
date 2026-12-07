@@ -1,0 +1,260 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Disciplinas e professores do PostgreSQL</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler disciplinas</from>
+      <to>Buscar departamento responsavel</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar departamento responsavel</from>
+      <to>Gravar dim_disciplina</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler departamento responsavel</from>
+      <to>Buscar departamento responsavel</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler professores</from>
+      <to>Buscar departamento de lotacao</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar departamento de lotacao</from>
+      <to>Gravar dim_professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler departamento de lotacao</from>
+      <to>Buscar departamento de lotacao</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler disciplinas</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>SELECT 'UNIVERSIDADE:' || cod_disc AS chave_cadastro, cod_disc AS codigo, nome,
+       creditos::integer AS cr_total, 'UNIVERSIDADE:' || depto_responsavel AS chave_departamento
+FROM universidade.disciplina</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar departamento responsavel</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler departamento responsavel</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>chave_departamento</name>
+        <field>chave_cadastro</field>
+      </key>
+      <value>
+        <name>departamento_responsavel_id</name>
+        <rename>departamento_responsavel_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar dim_disciplina</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_disciplina</table>
+      <key>
+        <name>chave_cadastro</name>
+        <field>chave_cadastro</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>chave_cadastro</name>
+        <rename>chave_cadastro</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>codigo</name>
+        <rename>codigo</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>nome</name>
+        <rename>nome</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>cr_total</name>
+        <rename>cr_total</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>departamento_responsavel_id</name>
+        <rename>departamento_responsavel_id</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>570</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler departamento responsavel</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT chave_cadastro, departamento_id AS departamento_responsavel_id
+FROM dw.dim_departamento WHERE chave_cadastro LIKE 'UNIVERSIDADE:%'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>250</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler professores</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>SELECT 'UNIVERSIDADE:' || p.mat_professor AS chave_cadastro, u.nome,
+       p.tipo_jornada_trabalho::text AS tipo_jornada_trabalho, p.formacao::text AS formacao,
+       'UNIVERSIDADE:' || p.departamento AS chave_departamento
+FROM universidade.professor p LEFT JOIN universidade.usuario u ON u.cpf = p.cpf</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>440</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar departamento de lotacao</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler departamento de lotacao</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>chave_departamento</name>
+        <field>chave_cadastro</field>
+      </key>
+      <value>
+        <name>departamento_lotacao_id</name>
+        <rename>departamento_lotacao_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>440</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar dim_professor</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_professor</table>
+      <key>
+        <name>chave_cadastro</name>
+        <field>chave_cadastro</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>chave_cadastro</name>
+        <rename>chave_cadastro</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>nome</name>
+        <rename>nome</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>tipo_jornada_trabalho</name>
+        <rename>tipo_jornada_trabalho</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>formacao</name>
+        <rename>formacao</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>departamento_lotacao_id</name>
+        <rename>departamento_lotacao_id</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>570</xloc>
+      <yloc>440</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler departamento de lotacao</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT chave_cadastro, departamento_id AS departamento_lotacao_id
+FROM dw.dim_departamento WHERE chave_cadastro LIKE 'UNIVERSIDADE:%'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>580</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>

@@ -1,0 +1,178 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Vinculos de docencia do PostgreSQL</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler leciona</from>
+      <to>Buscar oferta</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar oferta</from>
+      <to>Buscar professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar professor</from>
+      <to>Gravar turma_professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler ofertas da universidade</from>
+      <to>Buscar oferta</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler professores da universidade</from>
+      <to>Buscar professor</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler leciona</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>SELECT id_turma::text AS chave_oferta, 'UNIVERSIDADE:' || mat_professor AS chave_professor
+FROM universidade.leciona</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar oferta</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler ofertas da universidade</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>chave_oferta</name>
+        <field>chave_oferta</field>
+      </key>
+      <value>
+        <name>turma_id</name>
+        <rename>turma_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar professor</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler professores da universidade</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>chave_professor</name>
+        <field>chave_cadastro</field>
+      </key>
+      <value>
+        <name>professor_id</name>
+        <rename>professor_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>570</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar turma_professor</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>Y</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>turma_professor</table>
+      <key>
+        <name>turma_id</name>
+        <field>turma_id</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <key>
+        <name>professor_id</name>
+        <field>professor_id</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>turma_id</name>
+        <rename>turma_id</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>professor_id</name>
+        <rename>professor_id</rename>
+        <update>N</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>800</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler ofertas da universidade</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT chave_oferta, turma_id FROM dw.fato_turma
+WHERE origem = 'UNIVERSIDADE'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>250</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler professores da universidade</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT chave_cadastro, professor_id FROM dw.dim_professor
+WHERE chave_cadastro LIKE 'UNIVERSIDADE:%'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>250</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>

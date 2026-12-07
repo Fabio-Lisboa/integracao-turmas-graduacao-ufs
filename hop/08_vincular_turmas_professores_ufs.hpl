@@ -1,0 +1,493 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pipeline>
+  <info>
+    <name>Vincular docentes as turmas da UFS</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler turmas da UFS</from>
+      <to>Identificar oferta no CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Identificar oferta no CSV</from>
+      <to>Buscar oferta</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler ofertas gravadas</from>
+      <to>Buscar oferta</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar oferta</from>
+      <to>Selecionar ofertas gravadas</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar ofertas gravadas</from>
+      <to>Turmas fora do recorte</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar ofertas gravadas</from>
+      <to>Separar nomes dos docentes</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Separar nomes dos docentes</from>
+      <to>Buscar professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler docentes com nome unico</from>
+      <to>Buscar professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar professor</from>
+      <to>Selecionar docentes identificados</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar docentes identificados</from>
+      <to>Docente sem correspondencia unica</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar docentes identificados</from>
+      <to>Agrupar pares turma e professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Agrupar pares turma e professor</from>
+      <to>Gravar vinculos</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler turmas da UFS</name>
+    <type>TextFileInput2</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <enclosure_breaks>Y</enclosure_breaks>
+    <header>Y</header>
+    <nr_headerlines>1</nr_headerlines>
+    <format>mixed</format>
+    <encoding>UTF-8</encoding>
+    <date_format_locale>en_US</date_format_locale>
+    <noempty>Y</noempty>
+    <limit>0</limit>
+    <file>
+      <name>${PROJECT_HOME}/dados/ufs</name>
+      <filemask>.*tur-csv-turmas-de-202[0-6]\.csv</filemask>
+      <exclude_filemask />
+      <file_required>Y</file_required>
+      <include_subfolders>N</include_subfolders>
+      <type>CSV</type>
+      <compression>None</compression>
+    </file>
+    <fields>
+      <field>
+        <name>componente_curricular</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>codigo_componente</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>codigo_turma</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>campus_turma</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>local</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>ano</name>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>periodo</name>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>data_inicio</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>data_fim</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>docentes</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>both</trim_type>
+      </field>
+      <field>
+        <name>descricao_horario</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>total_solicitacoes</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>capacidade_aluno</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>matriculados</name>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>tipo</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>data_consolidacao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>situacao_turma</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+      <field>
+        <name>modalidade_educacao</name>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <trim_type>none</trim_type>
+      </field>
+    </fields>
+    <GUI>
+      <xloc>100</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+    <rownum>Y</rownum>
+    <rownumByFile>Y</rownumByFile>
+    <rownum_field>linha_csv</rownum_field>
+  </transform>
+  <transform>
+    <name>Identificar oferta no CSV</name>
+    <type>ScriptValueMod</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>chave_unidade</jsScript_name>
+        <jsScript_script>var origem = "UFS";
+var chave_oferta = ano + ":" + linha_csv;</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>origem</name>
+        <rename>origem</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>chave_oferta</name>
+        <rename>chave_oferta</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <GUI>
+      <xloc>275</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar oferta</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler ofertas gravadas</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>chave_oferta</name>
+        <field>chave_oferta</field>
+      </key>
+      <value>
+        <name>turma_id</name>
+        <rename>turma_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>450</xloc>
+      <yloc>110</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Selecionar ofertas gravadas</name>
+    <type>FilterRows</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <send_true_to>Separar nomes dos docentes</send_true_to>
+    <send_false_to>Turmas fora do recorte</send_false_to>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>turma_id</leftvalue>
+        <function>IS NOT NULL</function>
+        <rightvalue />
+      </condition>
+    </compare>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>625</xloc>
+      <yloc>110</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Separar nomes dos docentes</name>
+    <type>SplitFieldToRows3</type>
+    <copies>1</copies>
+    <splitfield>docentes</splitfield>
+    <delimiter>\s*,\s*</delimiter>
+    <newfield>docente</newfield>
+    <rownum>N</rownum>
+    <delimiter_is_regex>Y</delimiter_is_regex>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>800</xloc>
+      <yloc>110</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Buscar professor</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <from>Ler docentes com nome unico</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>docente</name>
+        <field>nome</field>
+      </key>
+      <value>
+        <name>professor_id</name>
+        <rename>professor_id</rename>
+        <default />
+        <type>Integer</type>
+      </value>
+    </lookup>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>975</xloc>
+      <yloc>110</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Selecionar docentes identificados</name>
+    <type>FilterRows</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <send_true_to>Agrupar pares turma e professor</send_true_to>
+    <send_false_to>Docente sem correspondencia unica</send_false_to>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>professor_id</leftvalue>
+        <function>IS NOT NULL</function>
+        <rightvalue />
+      </condition>
+    </compare>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>1150</xloc>
+      <yloc>110</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Agrupar pares turma e professor</name>
+    <type>MemoryGroupBy</type>
+    <copies>1</copies>
+    <give_back_row>N</give_back_row>
+    <group>
+      <field>
+        <name>turma_id</name>
+      </field>
+      <field>
+        <name>professor_id</name>
+      </field>
+    </group>
+    <fields />
+    <GUI>
+      <draw>Y</draw>
+      <xloc>1325</xloc>
+      <yloc>110</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar vinculos</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>1000</commit>
+    <update_bypassed>Y</update_bypassed>
+    <lookup>
+      <schema>dw</schema>
+      <table>turma_professor</table>
+      <key>
+        <name>turma_id</name>
+        <field>turma_id</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>turma_id</name>
+        <rename>turma_id</rename>
+        <update>N</update>
+      </value>
+      <key>
+        <name>professor_id</name>
+        <field>professor_id</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>professor_id</name>
+        <rename>professor_id</rename>
+        <update>N</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>1500</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler ofertas gravadas</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT chave_oferta, turma_id FROM dw.fato_turma WHERE origem = 'UFS'</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>450</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Turmas fora do recorte</name>
+    <type>Dummy</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>625</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Ler docentes com nome unico</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <sql>SELECT nome, min(professor_id) AS professor_id
+FROM dw.dim_professor WHERE chave_cadastro LIKE 'UFS:%'
+GROUP BY nome HAVING count(*) = 1</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>975</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Docente sem correspondencia unica</name>
+    <type>Dummy</type>
+    <copies>1</copies>
+    <GUI>
+      <draw>Y</draw>
+      <xloc>1150</xloc>
+      <yloc>300</yloc>
+    </GUI>
+  </transform>
+</pipeline>

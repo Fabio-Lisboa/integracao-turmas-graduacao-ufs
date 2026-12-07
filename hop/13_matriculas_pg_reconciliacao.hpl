@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pipeline>
+  <info>
+    <name>Matriculas da Parte 1 para reconciliacao</name>
+    <pipeline_type>Normal</pipeline_type>
+  </info>
+  <order>
+    <hop>
+      <from>Ler matriculas do PostgreSQL</from>
+      <to>Gravar matriculas para reconciliacao</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Ler matriculas do PostgreSQL</name>
+    <type>TableInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>universidade_db</connection>
+    <sql>SELECT id_turma, mat_estudante::text AS mat_estudante, nota::numeric AS nota FROM universidade.cursa</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <GUI>
+      <xloc>110</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Gravar matriculas para reconciliacao</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <connection>dw_turmas</connection>
+    <commit>100</commit>
+    <update_bypassed>Y</update_bypassed>
+    <lookup>
+      <schema>etl_mongo</schema>
+      <table>cursa_pg</table>
+      <key>
+        <name>id_turma</name>
+        <field>id_turma</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <key>
+        <name>mat_estudante</name>
+        <field>mat_estudante</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>id_turma</name>
+        <rename>id_turma</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>mat_estudante</name>
+        <rename>mat_estudante</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>nota</name>
+        <rename>nota</rename>
+        <update>N</update>
+      </value>
+    </lookup>
+    <GUI>
+      <xloc>340</xloc>
+      <yloc>110</yloc>
+      <draw>Y</draw>
+    </GUI>
+  </transform>
+</pipeline>
