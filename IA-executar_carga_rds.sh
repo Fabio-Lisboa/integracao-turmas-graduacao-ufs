@@ -100,17 +100,17 @@ chmod 644 "$temporario/env.json"
 {
     printf 'BEGIN;\n'
     cat sql/02_preparar_mongodb.sql
-    printf 'COPY etl_mongo.snapshot(dados) FROM STDIN WITH (FORMAT csv);\n'
-    python3 - "$temporario/mongo.json" <<'PY'
-import csv
+    python3 - "$temporario/mongo.json" <<'PYSQL'
 import json
 import sys
 
 with open(sys.argv[1], encoding="utf-8") as arquivo:
     dados = json.load(arquivo)
-csv.writer(sys.stdout, lineterminator="\n").writerow([json.dumps(dados, ensure_ascii=False)])
-PY
-    printf '\\.\nCOMMIT;\n'
+valor = json.dumps(dados, ensure_ascii=False, allow_nan=False)
+print("SET LOCAL standard_conforming_strings = on;")
+print("INSERT INTO etl_mongo.snapshot(dados) VALUES ('" + valor.replace("'", "''") + "'::jsonb);")
+PYSQL
+    printf 'COMMIT;\n'
 } | psql_dw
 
 docker run --rm -i --entrypoint bash \
