@@ -158,7 +158,10 @@
     <GUI><xloc>100</xloc><yloc>100</yloc><draw>Y</draw></GUI>
   </transform>
   <transform>
-    <name>Selecionar ano e periodo</name><type>SelectValues</type><distribute>Y</distribute><copies>1</copies>
+    <name>Selecionar ano e periodo</name>
+    <type>SelectValues</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
     <fields>
     <field>
     <name>ano</name>

@@ -1,75 +1,61 @@
-# Parte 1 e 2 — Partes Anteriores
+# Integração de Turmas de Graduação da UFS — Engenharia de Dados
 
-## Parte 1
-A parte 1 consiste no desenvolvimento de um programa que efetua o CRUD
-(insert,delete, update e leitura) em tabelas no esquema relacional trabalhado em
-aula. As tabelas são usuário, professor, leciona e turma. Essa etapa tem como
-objetivo o desenvolvimento de um programa que se comunica com um SGBD e
-executa operações de manipulação de dados.
-O grupo está livre para escolher a linguagem de programação/framework. Porém, o
-SGBD deve ser o postgresql, hospedado na AWS e o banco de dados deve conter
-todas as tabelas do esquema.
+Projeto prático desenvolvido para a disciplina de **Engenharia de Dados** (DCOMP/UFS — Prof. André Britto de Carvalho). O repositório concentra a **Parte 3** do trabalho, responsável por integrar dados heterogêneos em um **Data Warehouse (esquema estrela)** hospedado no Amazon RDS utilizando **Apache Hop**.
 
-## Parte 2
-A parte 2 consiste no mapeamento das tabelas dos modelos relacional para o banco
-de dados MongoDB e em seguida a implementação do CRUD.
-Projeto Lógico - NoSQL
-O projeto lógico consiste no mapeamento de todas as tabelas do script
-universidade do banco de dados relacional trabalhado na disciplina para a
-representação do MongoDB. Essa etapa visa a pesquisa e estudo de SGBDs
-NoSQL e em seguida a representação de cada estrutura no modelo escolhido
-Pesquisa e estudo: o grupo deve fazer uma pesquisa por SGBDs NoSQL e suas
-respectivas representações. A partir dessa pesquisa o grupo deverá escolher oSGBD que será utilizado. Além disso, o grupo deve buscar métodos de
-mapeamento de um projeto conceitual ou do projeto lógico no modelo relacional
-para o NoSQL escolhido.
-Mapeamento: Todas as tabelas devem ser representadas no NoSQL. Além disso, o
-grupo deverá discutir como garantir as restrições definidas (restrição de chave, de
-integridade referencial, de domínio e not null) e implementar a representação das
-entidades garantindo essas restrições.
-CRUD: CRUD das estruturas referentes às tabelas usuário, estudante, vínculo e
-curso. Essa etapa tem como objetivo o desenvolvimento de um programa que se
-comunica com um SGBD NoSQL e executar operações de manipulação de dados.
-O grupo está livre para escolher a linguagem de programação/framework. Porém, o
-SGBD deve ser o MongoDB, hospedado na AWS e o banco de dados deve conter
-todas as estruturas do esquema relacional mapeadas.
-Relatório
-Nesta etapa, é necessário enviar o código fonte, idealmente através de um projeto
-no github ou ferramenta similar. Para cada método, é necessário mostrar o efeito
-dele no banco de dados. A avaliação da aplicação será através de apresentação
-para o professor no fim do semestre.
+---
 
-# Parte 3 — Integração de dados
+## Contextualização das Etapas Anteriores
 
-Aqui está a terceira parte do trabalho de Engenharia de Dados. Usamos o Apache Hop para carregar um banco de turmas de graduação. Os arquivos da UFS vão de 2020 a 2026 e estão em `dados/ufs/`, conforme especificação do projeto prático. As outras fontes são os bancos usados nos CRUDs das Partes 1 e 2.
+O projeto completo foi dividido em três fases evolutivas sobre o domínio acadêmico universitário:
 
-O banco de destino é o `dw_turmas`, no RDS. As tabelas foram criadas com o arquivo [01_esquema_estrela.sql](sql/01_esquema_estrela.sql).
+* **Parte 1 — Persistência Relacional (`universidade_db`):** Modelagem e implementação de uma aplicação CRUD (inserção, consulta, atualização e remoção) sobre o esquema relacional da universidade (`usuario`, `professor`, `leciona`, `turma`, `cursa`, entre outras) em um banco **PostgreSQL** hospedado no Amazon RDS.
+* **Parte 2 — Persistência NoSQL (`universidade_mongo`):** Mapeamento lógico do esquema relacional para o modelo orientado a documentos no **MongoDB** (hospedado em instância na AWS), garantindo restrições de integridade e domínio na aplicação e implementando operações CRUD para `usuario`, `estudante`, `vinculo` e `curso`.
+* **Parte 3 — Data Warehouse e ETL (`dw_turmas`):** Integração dos dados gerados nas Partes 1 e 2 (tanto a carga inicial quanto os registros inseridos via CRUD) com os dados abertos de graduação da UFS (2020 a 2026) em um modelo dimensional no Amazon RDS.
 
-Na `fato_turma`, cada oferta tem uma linha. Se uma turma tem dois professores, os dois aparecem em `turma_professor` e a quantidade de matriculados fica na fato. Os CSVs da UFS não trazem notas. Para as turmas do PostgreSQL, usamos as notas da tabela `cursa` e contamos como aprovado quem tirou pelo menos 5.
+---
 
-## Como rodamos
+## Modelagem do Esquema Estrela (`dw_turmas`)
 
-Os arquivos do Hop estão em `hop/`. Rodamos do `03` ao `08` para carregar os CSVs e do `09` ao `12` para carregar o PostgreSQL. A ordem importa porque a carga das turmas usa as dimensões que já foram preenchidas. Os arquivos `01` e `02` foram usados para conferir os períodos nos CSVs.
+O banco analítico `dw_turmas` foi estruturado no schema `dw` (criado por [`sql/01_esquema_estrela.sql`](sql/01_esquema_estrela.sql)) e é alimentado pelo usuário dedicado `hop_etl`.
 
-Para repetir os testes que fizemos no Codespace, com o Docker ativo, rode na raiz do projeto:
+* **Tabela de Fatos (`dw.fato_turma`):** Possui granularidade de **uma linha por oferta de turma de graduação**. Armazena as chaves estrangeiras das dimensões, a coluna `origem` (`UFS` ou `UNIVERSIDADE`) e as métricas acadêmicas:
+  * `matriculados`: total de discentes matriculados na oferta.
+  * `media_notas`, `aprovados` ($\text{nota} \ge 5$) e `reprovados` ($\text{nota} < 5$): calculados a partir das matrículas quando disponíveis na origem. Nos dados abertos da UFS, esses campos permanecem como `NULL`.
+* **Tabelas de Dimensão:**
+  * `dw.dim_semestre`: ano e período letivo da oferta.
+  * `dw.dim_departamento`: código (sigla) e nome das unidades acadêmicas/departamentos.
+  * `dw.dim_disciplina`: código, nome, departamento responsável e carga/créditos (`cr_total`).
+  * `dw.dim_professor`: nome, tipo de jornada de trabalho, formação e departamento de lotação.
+* **Tabela Associativa (`dw.turma_professor`):** Resolve o relacionamento $N:N$ entre ofertas e docentes, permitindo que uma turma possua múltiplos professores sem duplicar o quantitativo de matriculados na `fato_turma`.
 
-```bash
-bash testar_vinculos_ufs.sh
-bash testar_carga_postgresql.sh
-```
+---
 
-O teste do PostgreSQL pede o endereço do RDS e a senha do `hop_reader`. Os dois scripts gravam em um PostgreSQL temporário. No teste da UFS, chegamos a 72.934 ofertas, 1.405.168 matrículas e 79.933 vínculos com professores. Na Parte 1, entraram 27 turmas, 77 matrículas e 22 vínculos. Dessas turmas, 17 tinham notas.
+## Arquitetura do ETL e Pipelines (`hop/`)
 
-## Apresentação
+A integração consome três fontes distintas:
+1. **CSVs Abertos da UFS (`dados/ufs/`):** Arquivos de unidades acadêmicas, componentes curriculares, docentes e turmas de graduação de **2020 a 2026**.
+2. **PostgreSQL da Parte 1 (`universidade_db`):** Tabelas relacionais originais somadas aos registros manipulados pelo CRUD.
+3. **MongoDB da Parte 2 (`universidade_mongo`):** Coleções de documentos extraídas via [`scripts/extrair_mongodb.js`](scripts/extrair_mongodb.js) para o schema intermediário `etl_mongo` ([`sql/02_preparar_mongodb.sql`](sql/02_preparar_mongodb.sql)) antes da conciliação no Hop.
 
-A ideia é começar com as tabelas vazias no `dw_turmas`, rodar as cargas e mostrar os totais por fonte.
+Os **17 pipelines** em `hop/` estão organizados por fonte e ordem de dependência (dimensões antes da tabela de fatos):
 
-```sql
-SELECT origem, count(*) AS ofertas, sum(matriculados) AS matriculas
-FROM dw.fato_turma
-GROUP BY origem
-ORDER BY origem;
-```
+| Sequência | Pipelines | Responsabilidade |
+| :--- | :--- | :--- |
+| **Exploração UFS** | `01` a `02` (`*_ufs.hpl`) | Conferência dos períodos nos CSVs e filtragem exclusiva das turmas de graduação (gerando auxiliares em `saida/`). |
+| **Carga UFS** | `03` a `08` (`*_ufs.hpl`) | Povoamento das dimensões (`semestre`, `departamento`, `disciplina`, `professor`), carga de `fato_turma` e vinculação em `turma_professor`. |
+| **Carga PostgreSQL** | `09` a `13` (`*_pg.hpl`) | Extração de dimensões, ofertas, vínculos docentes e cálculo de métricas de aprovação/reprovação a partir de `cursa`. |
+| **Integração MongoDB** | `14` a `17` (`*_mongo.hpl`) | Leitura do schema de staging `etl_mongo`, conciliação das turmas compartilhadas com o PostgreSQL (evitando duplicidade) e carga consolidada sob a origem `UNIVERSIDADE`. |
 
-As conexões do Hop ficam em `metadata/rdbms/`. Para o destino, usamos `DW_HOST`, `DW_PORT` e `DW_PASSWORD`. Para ler o PostgreSQL da Parte 1, usamos `PG_ORIGEM_HOST` e `PG_ORIGEM_PASSWORD`. Preencha esses valores no ambiente do Hop, fora do repositório.
+---
 
-Ainda falta conectar a Parte 2 e rodar o teste com as três fontes juntas. Como o MongoDB recebeu uma cópia da carga inicial do PostgreSQL, vamos conferir se as turmas que estão nos dois bancos aparecem uma vez no resultado.
+## Estrutura do Repositório
+
+```text
+├── dados/ufs/              # CSVs oficiais do portal dados.ufs.br (2020–2026)
+├── hop/                    # 17 pipelines ETL (.hpl) do Apache Hop
+├── metadata/rdbms/         # Definições de conexão (dw_turmas.json e universidade_db.json)
+├── saida/                  # CSVs auxiliares de validação de períodos da UFS
+├── scripts/                # Script Node/mongosh para extração do MongoDB (extrair_mongodb.js)
+├── sql/                    # DDLs do esquema estrela (01) e do staging MongoDB (02)
+├── IA-executar_carga_rds.sh # Script orquestrador da carga completa no Amazon RDS
+└── testar_*.sh             # Scripts automatizados de validação por entidade
