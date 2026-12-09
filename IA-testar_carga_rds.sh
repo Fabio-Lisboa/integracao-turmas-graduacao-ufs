@@ -7,6 +7,7 @@
 #   RDS_PORT     porta do RDS (padrao 5432; com tunel SSH use 15432 e RDS_HOST=localhost)
 #   MONGO_HOST   IP ou DNS da EC2 com o MongoDB
 #   MONGO_PORT   porta do MongoDB (padrao 27017)
+#   MONGO_PASSWORD  senha do hop_reader do MongoDB (se vazia, o script pergunta)
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
@@ -22,7 +23,8 @@ mongo_porta="${MONGO_PORT:-27017}"
 
 read -r -s -p 'Senha do hop_etl (destino dw_turmas): ' senha_dw; printf '\n'
 read -r -s -p 'Senha do hop_reader (PostgreSQL da Parte 1): ' senha_pg; printf '\n'
-read -r -s -p 'Senha do hop_reader (MongoDB da Parte 2): ' senha_mongo; printf '\n'
+senha_mongo="${MONGO_PASSWORD:-}"
+[ -n "$senha_mongo" ] || { read -r -s -p 'Senha do hop_reader (MongoDB da Parte 2): ' senha_mongo; printf '\n'; }
 test -n "$host" && test -n "$mongo_host" && test -n "$senha_dw" && test -n "$senha_pg" && test -n "$senha_mongo"
 
 # Com tunel SSH (localhost) o Docker precisa usar a rede do host.
