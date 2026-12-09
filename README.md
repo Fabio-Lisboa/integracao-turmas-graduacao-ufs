@@ -59,3 +59,65 @@ Os **17 pipelines** em `hop/` estão organizados por fonte e ordem de dependênc
 ├── sql/                    # DDLs do esquema estrela (01) e do staging MongoDB (02)
 ├── IA-executar_carga_rds.sh # Script orquestrador da carga completa no Amazon RDS
 └── testar_*.sh             # Scripts automatizados de validação por entidade
+Como Executar e Validar
+1. Variáveis de Conexão
+As conexões configuradas em metadata/rdbms/ utilizam variáveis de ambiente para apontar para as instâncias na AWS:
+
+Destino (dw_turmas): DW_HOST, DW_PORT e DW_PASSWORD (usuário hop_etl).
+
+Origem Relacional (universidade_db): PG_ORIGEM_HOST e PG_ORIGEM_PASSWORD (usuário hop_reader).
+
+Origem NoSQL (universidade_mongo): URI/credenciais do usuário hop_reader informadas durante a extração do MongoDB.
+
+2. Execução da Carga e Testes
+Com o Docker ativo no ambiente (Codespace ou máquina local):
+
+Bash
+# Executar o fluxo completo de extração e carga no RDS
+bash IA-executar_carga_rds.sh
+
+# Rodar baterias individuais de validação
+bash testar_vinculos_ufs.sh
+bash testar_carga_postgresql.sh
+bash testar_mongodb.sh
+bash testar_fato_turmas.sh
+Resultados Consolidados no Data Warehouse
+Após a execução completa do ETL no dw_turmas, a base analítica apresenta os seguintes volumes:
+
+Dimensões: 30 semestres, 238 departamentos, 13.021 disciplinas e 1.820 professores.
+
+Fatos e Vínculos: 72.962 ofertas em dw.fato_turma e 79.956 associações em dw.turma_professor:
+
+UFS: 72.934 ofertas e 1.405.168 matrículas (notas em NULL).
+
+UNIVERSIDADE (PostgreSQL + MongoDB conciliados): 28 ofertas e 77 matrículas, sendo 17 ofertas consolidadas com cálculo de média, aprovados e reprovados (contemplando os registros originais e os inseridos via CRUD).
+
+Consultas de Demonstração
+SQL
+-- 1. Totais de ofertas, matrículas e notas por fonte integrada
+SELECT origem,
+       COUNT(*) AS ofertas,
+       SUM(matriculados) AS matriculas,
+       COUNT(media_notas) AS ofertas_com_nota,
+       ROUND(AVG(media_notas), 2) AS media_geral
+FROM dw.fato_turma
+GROUP BY origem
+ORDER BY origem;
+
+-- 2. Conferência da conciliação entre PostgreSQL e MongoDB
+SELECT COUNT(*) AS total_mongo,
+       COUNT(*) FILTER (WHERE compartilhada) AS compartilhadas_pg,
+       COUNT(*) FILTER (WHERE NOT compartilhada) AS exclusivas_mongo
+FROM etl_mongo.oferta;
+
+-- 3. Análise de matrículas por departamento e semestre
+SELECT dep.codigo AS sigla,
+       dep.nome AS departamento,
+       COUNT(*) AS ofertas,
+       SUM(f.matriculados) AS total_matriculados
+FROM dw.fato_turma f
+JOIN dw.dim_departamento dep ON dep.departamento_id = f.departamento_responsavel_id
+JOIN dw.dim_semestre s ON s.semestre_id = f.semestre_id
+WHERE s.ano = 2025 AND s.periodo = 1
+GROUP BY dep.departamento_id, dep.codigo, dep.nome
+ORDER BY total_matriculados DESC;
