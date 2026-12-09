@@ -164,37 +164,47 @@
   </transform>
   <transform>
     <name>Gravar departamentos</name>
-    <type>InsertUpdate</type>
+    <type>TableOutput</type>
+    <description>Carga em lote: o workflow esvazia o esquema estrela antes, entao nao ha linhas a atualizar.</description>
     <distribute>Y</distribute>
+    <custom_distribution/>
     <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
     <connection>dw_turmas</connection>
-    <commit>100</commit>
-    <update_bypassed>N</update_bypassed>
-    <lookup>
-      <schema>dw</schema>
-      <table>dim_departamento</table>
-      <key>
-        <name>chave_cadastro</name>
-        <field>chave_cadastro</field>
-        <condition>=</condition>
-        <name2 />
-      </key>
-      <value>
-        <name>chave_cadastro</name>
-        <rename>chave_cadastro</rename>
-        <update>N</update>
-      </value>
-      <value>
-        <name>codigo</name>
-        <rename>sigla</rename>
-        <update>Y</update>
-      </value>
-      <value>
-        <name>nome</name>
-        <rename>nome</rename>
-        <update>Y</update>
-      </value>
-    </lookup>
+    <schema>dw</schema>
+    <table>dim_departamento</table>
+    <commit>1000</commit>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field>
+        <column_name>chave_cadastro</column_name>
+        <stream_name>chave_cadastro</stream_name>
+      </field>
+      <field>
+        <column_name>codigo</column_name>
+        <stream_name>sigla</stream_name>
+      </field>
+      <field>
+        <column_name>nome</column_name>
+        <stream_name>nome</stream_name>
+      </field>
+    </fields>
+    <attributes/>
     <GUI>
       <xloc>540</xloc>
       <yloc>120</yloc>

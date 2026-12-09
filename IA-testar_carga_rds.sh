@@ -35,21 +35,7 @@ psql_dw() {
         "host=$host port=$porta dbname=dw_turmas user=hop_etl sslmode=require connect_timeout=10" "$@"
 }
 
-# A carga parte das tabelas vazias (rode sql/00_resetar_dw.sql antes, se preciso).
-psql_dw <<'SQL'
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM dw.dim_semestre)
-       OR EXISTS (SELECT 1 FROM dw.dim_departamento)
-       OR EXISTS (SELECT 1 FROM dw.dim_disciplina)
-       OR EXISTS (SELECT 1 FROM dw.dim_professor)
-       OR EXISTS (SELECT 1 FROM dw.fato_turma)
-       OR EXISTS (SELECT 1 FROM dw.turma_professor) THEN
-        RAISE EXCEPTION 'O dw ja tem registros. Rode sql/00_resetar_dw.sql antes da carga.';
-    END IF;
-END;
-$$;
-SQL
+# O workflow comeca esvaziando o esquema estrela (carga completa), entao nao e preciso resetar antes.
 
 temporario="$(mktemp -d)"
 limpar() {

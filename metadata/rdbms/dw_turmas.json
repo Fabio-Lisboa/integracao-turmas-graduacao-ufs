@@ -10,7 +10,9 @@
       "databaseName": "dw_turmas",
       "username": "hop_etl",
       "password": "${DW_PASSWORD}",
-      "attributes": {}
+      "attributes": {
+        "EXTRA_OPTION_POSTGRESQL.reWriteBatchedInserts": "true"
+      }
     }
   }
 }

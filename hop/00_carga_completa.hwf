@@ -29,6 +29,22 @@
       <weekDay>1</weekDay>
       <parallel>N</parallel>
       <xloc>64</xloc>
+      <yloc>160</yloc>
+      <attributes_hac/>
+    </action>
+    <action>
+      <name>Esvaziar esquema estrela</name>
+      <description>Carga completa: o esquema estrela e recarregado do zero a cada execucao</description>
+      <type>SQL</type>
+      <attributes/>
+      <sql>TRUNCATE dw.turma_professor, dw.fato_turma, dw.dim_professor, dw.dim_disciplina, dw.dim_departamento, dw.dim_semestre</sql>
+      <useVariableSubstitution>F</useVariableSubstitution>
+      <sqlfromfile>F</sqlfromfile>
+      <sqlfilename/>
+      <sendOneStatement>F</sendOneStatement>
+      <connection>dw_turmas</connection>
+      <parallel>N</parallel>
+      <xloc>64</xloc>
       <yloc>64</yloc>
       <attributes_hac/>
     </action>
@@ -45,7 +61,7 @@
       <connection>dw_turmas</connection>
       <parallel>N</parallel>
       <xloc>240</xloc>
-      <yloc>64</yloc>
+      <yloc>160</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -71,7 +87,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>416</xloc>
-      <yloc>64</yloc>
+      <yloc>160</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -97,7 +113,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>592</xloc>
-      <yloc>64</yloc>
+      <yloc>160</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -123,7 +139,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>768</xloc>
-      <yloc>64</yloc>
+      <yloc>160</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -149,7 +165,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>944</xloc>
-      <yloc>64</yloc>
+      <yloc>160</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -175,7 +191,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>944</xloc>
-      <yloc>192</yloc>
+      <yloc>288</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -201,7 +217,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>768</xloc>
-      <yloc>192</yloc>
+      <yloc>288</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -227,7 +243,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>592</xloc>
-      <yloc>192</yloc>
+      <yloc>288</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -253,7 +269,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>416</xloc>
-      <yloc>192</yloc>
+      <yloc>288</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -279,7 +295,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>240</xloc>
-      <yloc>192</yloc>
+      <yloc>288</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -305,7 +321,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>64</xloc>
-      <yloc>192</yloc>
+      <yloc>288</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -331,7 +347,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>64</xloc>
-      <yloc>320</yloc>
+      <yloc>416</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -357,7 +373,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>240</xloc>
-      <yloc>320</yloc>
+      <yloc>416</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -383,7 +399,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>416</xloc>
-      <yloc>320</yloc>
+      <yloc>416</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -409,7 +425,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>592</xloc>
-      <yloc>320</yloc>
+      <yloc>416</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -435,7 +451,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>768</xloc>
-      <yloc>320</yloc>
+      <yloc>416</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -461,7 +477,7 @@
       <wait_until_finished>Y</wait_until_finished>
       <parallel>N</parallel>
       <xloc>944</xloc>
-      <yloc>320</yloc>
+      <yloc>416</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -471,14 +487,14 @@
       <attributes/>
       <parallel>N</parallel>
       <xloc>944</xloc>
-      <yloc>448</yloc>
+      <yloc>544</yloc>
       <attributes_hac/>
     </action>
   </actions>
   <hops>
     <hop>
       <from>Start</from>
-      <to>Preparar staging do MongoDB</to>
+      <to>Esvaziar esquema estrela</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>Y</unconditional>
@@ -598,6 +614,13 @@
     <hop>
       <from>17_vinculos_mongo</from>
       <to>Carga concluida</to>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>Esvaziar esquema estrela</from>
+      <to>Preparar staging do MongoDB</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>

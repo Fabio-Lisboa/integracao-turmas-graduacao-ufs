@@ -379,68 +379,67 @@ var chave_oferta = ano + ":" + linha_csv;</jsScript_script>
   </transform>
   <transform>
     <name>Gravar ofertas</name>
-    <type>InsertUpdate</type>
+    <type>TableOutput</type>
+    <description>Carga em lote: o workflow esvazia o esquema estrela antes, entao nao ha linhas a atualizar.</description>
     <distribute>Y</distribute>
+    <custom_distribution/>
     <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
     <connection>dw_turmas</connection>
+    <schema>dw</schema>
+    <table>fato_turma</table>
     <commit>1000</commit>
-    <update_bypassed>N</update_bypassed>
-    <lookup>
-      <schema>dw</schema>
-      <table>fato_turma</table>
-      <key>
-        <name>origem</name>
-        <field>origem</field>
-        <condition>=</condition>
-        <name2 />
-      </key>
-      <key>
-        <name>chave_oferta</name>
-        <field>chave_oferta</field>
-        <condition>=</condition>
-        <name2 />
-      </key>
-      <value>
-        <name>origem</name>
-        <rename>origem</rename>
-        <update>N</update>
-      </value>
-      <value>
-        <name>chave_oferta</name>
-        <rename>chave_oferta</rename>
-        <update>N</update>
-      </value>
-      <value>
-        <name>codigo_turma</name>
-        <rename>codigo_turma</rename>
-        <update>Y</update>
-      </value>
-      <value>
-        <name>campus</name>
-        <rename>campus_turma</rename>
-        <update>Y</update>
-      </value>
-      <value>
-        <name>semestre_id</name>
-        <rename>semestre_id</rename>
-        <update>Y</update>
-      </value>
-      <value>
-        <name>disciplina_id</name>
-        <rename>disciplina_id</rename>
-        <update>Y</update>
-      </value>
-      <value>
-        <name>departamento_responsavel_id</name>
-        <rename>departamento_responsavel_id</rename>
-        <update>Y</update>
-      </value>
-      <value>
-        <name>matriculados</name>
-        <rename>matriculados</rename>
-        <update>Y</update>
-      </value>
-    </lookup>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field>
+        <column_name>origem</column_name>
+        <stream_name>origem</stream_name>
+      </field>
+      <field>
+        <column_name>chave_oferta</column_name>
+        <stream_name>chave_oferta</stream_name>
+      </field>
+      <field>
+        <column_name>codigo_turma</column_name>
+        <stream_name>codigo_turma</stream_name>
+      </field>
+      <field>
+        <column_name>campus</column_name>
+        <stream_name>campus_turma</stream_name>
+      </field>
+      <field>
+        <column_name>semestre_id</column_name>
+        <stream_name>semestre_id</stream_name>
+      </field>
+      <field>
+        <column_name>disciplina_id</column_name>
+        <stream_name>disciplina_id</stream_name>
+      </field>
+      <field>
+        <column_name>departamento_responsavel_id</column_name>
+        <stream_name>departamento_responsavel_id</stream_name>
+      </field>
+      <field>
+        <column_name>matriculados</column_name>
+        <stream_name>matriculados</stream_name>
+      </field>
+    </fields>
+    <attributes/>
     <GUI>
       <xloc>1090</xloc>
       <yloc>120</yloc>
