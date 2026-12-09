@@ -1,62 +1,44 @@
-CREATE SCHEMA etl_mongo AUTHORIZATION hop_etl;
+-- Executado pelo workflow hop/00_carga_completa.hwf (acao SQL, conexao dw_turmas, usuario hop_etl).
+-- Pode ser executado varias vezes: cria a area de staging se faltar e a esvazia a cada carga.
+-- O pipeline 13b le o MongoDB com MongoDB Input e grava nestas tabelas.
 
-SET ROLE hop_etl;
+CREATE SCHEMA IF NOT EXISTS etl_mongo;
 
-CREATE TABLE etl_mongo.snapshot (dados jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS etl_mongo.departamento (cod_depto text, nome text);
 
--- Notas da Parte 1 para recompor as métricas das ofertas compartilhadas.
-CREATE TABLE etl_mongo.cursa_pg (
+CREATE TABLE IF NOT EXISTS etl_mongo.semestre (ano integer, semestre integer);
+
+CREATE TABLE IF NOT EXISTS etl_mongo.disciplina (
+    cod_disc text, nome text, creditos integer, depto_responsavel text
+);
+
+CREATE TABLE IF NOT EXISTS etl_mongo.professor (
+    mat_professor text, cpf text, departamento text, formacao text, tipo_jornada_trabalho text
+);
+
+CREATE TABLE IF NOT EXISTS etl_mongo.usuario (cpf text, nome text);
+
+CREATE TABLE IF NOT EXISTS etl_mongo.turma (
+    id_turma integer, cod_disc text, numero integer, ano integer, semestre integer
+);
+
+CREATE TABLE IF NOT EXISTS etl_mongo.cursa (id_turma integer, mat_estudante text, nota numeric);
+
+CREATE TABLE IF NOT EXISTS etl_mongo.leciona (id_turma integer, mat_professor text);
+
+-- Notas da Parte 1 (PostgreSQL) para recompor as metricas das ofertas que estao nos dois bancos.
+CREATE TABLE IF NOT EXISTS etl_mongo.cursa_pg (
     id_turma integer,
     mat_estudante text,
     nota numeric,
     PRIMARY KEY (id_turma, mat_estudante)
 );
 
-CREATE VIEW etl_mongo.departamento AS
-SELECT x._id AS cod_depto, x.nome
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'departamento') AS x(_id text, nome text);
+TRUNCATE etl_mongo.departamento, etl_mongo.semestre, etl_mongo.disciplina, etl_mongo.professor,
+         etl_mongo.usuario, etl_mongo.turma, etl_mongo.cursa, etl_mongo.leciona, etl_mongo.cursa_pg;
 
-CREATE VIEW etl_mongo.semestre AS
-SELECT x.ano, x.semestre
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'semestre') AS x(ano integer, semestre integer);
-
-CREATE VIEW etl_mongo.disciplina AS
-SELECT x._id AS cod_disc, x.nome, x.creditos, x.depto_responsavel
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'disciplina')
-         AS x(_id text, nome text, creditos integer, depto_responsavel text);
-
-CREATE VIEW etl_mongo.professor AS
-SELECT x._id AS mat_professor, x.cpf, x.departamento, x.formacao, x.tipo_jornada_trabalho
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'professor')
-         AS x(_id text, cpf text, departamento text, formacao text, tipo_jornada_trabalho text);
-
-CREATE VIEW etl_mongo.usuario AS
-SELECT x._id AS cpf, x.nome
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'usuario') AS x(_id text, nome text);
-
-CREATE VIEW etl_mongo.turma AS
-SELECT x._id AS id_turma, x.cod_disc, x.numero, x.ano, x.semestre
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'turma')
-         AS x(_id integer, cod_disc text, numero integer, ano integer, semestre integer);
-
-CREATE VIEW etl_mongo.cursa AS
-SELECT x.id_turma, x.mat_estudante, x.nota
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'cursa') AS x(id_turma integer, mat_estudante text, nota numeric);
-
-CREATE VIEW etl_mongo.leciona AS
-SELECT x.id_turma, x.mat_professor
-FROM etl_mongo.snapshot s,
-     jsonb_to_recordset(s.dados->'leciona') AS x(id_turma integer, mat_professor text);
-
--- O mesmo id só identifica a mesma oferta se os atributos conferirem.
-CREATE VIEW etl_mongo.oferta AS
+-- O mesmo id so identifica a mesma oferta se os atributos conferirem.
+CREATE OR REPLACE VIEW etl_mongo.oferta AS
 SELECT t.*,
        CASE WHEN f.turma_id IS NULL THEN 'MONGO:' || t.id_turma ELSE f.chave_oferta END AS chave_oferta,
        f.turma_id IS NOT NULL AS compartilhada
@@ -73,7 +55,7 @@ LEFT JOIN (
    AND f.ano IS NOT DISTINCT FROM t.ano
    AND f.periodo IS NOT DISTINCT FROM t.semestre;
 
-CREATE VIEW etl_mongo.fato AS
+CREATE OR REPLACE VIEW etl_mongo.fato AS
 WITH matriculas AS (
     SELECT o.id_turma, c.mat_estudante, c.nota, 2 AS prioridade
     FROM etl_mongo.oferta o JOIN etl_mongo.cursa c USING (id_turma)
@@ -98,5 +80,3 @@ SELECT 'UNIVERSIDADE'::text AS origem, t.chave_oferta, t.numero::text AS codigo_
        CASE WHEN m.notas > 0 THEN m.aprovados END AS aprovados,
        CASE WHEN m.notas > 0 THEN m.reprovados END AS reprovados
 FROM etl_mongo.oferta t LEFT JOIN metricas m USING (id_turma);
-
-RESET ROLE;

@@ -1,0 +1,14 @@
+{
+  "variables": [
+    { "name": "DW_HOST", "value": "ENDPOINT_DO_RDS", "description": "RDS com o banco dw_turmas (destino). Com tunel SSH: localhost" },
+    { "name": "DW_PORT", "value": "5432", "description": "Com tunel SSH: 15432" },
+    { "name": "DW_PASSWORD", "value": "SENHA_DO_HOP_ETL", "description": "Senha do usuario hop_etl" },
+    { "name": "PG_ORIGEM_HOST", "value": "ENDPOINT_DO_RDS", "description": "RDS com o banco universidade_db (Parte 1). Com tunel SSH: localhost" },
+    { "name": "PG_ORIGEM_PORT", "value": "5432", "description": "Com tunel SSH: 15432" },
+    { "name": "PG_ORIGEM_SSLMODE", "value": "require", "description": "O RDS exige TLS (rds.force_ssl)" },
+    { "name": "PG_ORIGEM_PASSWORD", "value": "SENHA_DO_HOP_READER_PG", "description": "Senha do hop_reader no PostgreSQL" },
+    { "name": "MONGO_HOST", "value": "IP_DA_EC2", "description": "EC2 com o MongoDB da Parte 2" },
+    { "name": "MONGO_PORT", "value": "27017", "description": "" },
+    { "name": "MONGO_PASSWORD", "value": "SENHA_DO_HOP_READER_MONGO", "description": "Senha do hop_reader no MongoDB" }
+  ]
+}

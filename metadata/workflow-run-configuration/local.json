@@ -1,0 +1,9 @@
+{
+  "engineRunConfiguration": {
+    "Local": {
+      "safe_mode": false
+    }
+  },
+  "name": "local",
+  "description": "Executa os workflows localmente com o motor padrao do Hop"
+}

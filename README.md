@@ -35,15 +35,16 @@ O banco analítico `dw_turmas` foi estruturado no schema `dw` (criado por [`sql/
 A integração consome três fontes distintas:
 1. **CSVs Abertos da UFS (`dados/ufs/`):** Arquivos de unidades acadêmicas, componentes curriculares, docentes e turmas de graduação de **2020 a 2026**.
 2. **PostgreSQL da Parte 1 (`universidade_db`):** Tabelas relacionais originais somadas aos registros manipulados pelo CRUD.
-3. **MongoDB da Parte 2 (`universidade_mongo`):** Coleções de documentos extraídas via [`scripts/extrair_mongodb.js`](scripts/extrair_mongodb.js) para o schema intermediário `etl_mongo` ([`sql/02_preparar_mongodb.sql`](sql/02_preparar_mongodb.sql)) antes da conciliação no Hop.
+3. **MongoDB da Parte 2 (`universidade_mongo`):** Coleções lidas pelo próprio Hop com **MongoDB Input** (pipeline `13b`) e gravadas no schema intermediário `etl_mongo` ([`sql/02_preparar_mongodb.sql`](sql/02_preparar_mongodb.sql)) antes da conciliação.
 
-Os **17 pipelines** em `hop/` estão organizados por fonte e ordem de dependência (dimensões antes da tabela de fatos):
+Os pipelines em `hop/` estão organizados por fonte e ordem de dependência (dimensões antes da tabela de fatos). O workflow [`hop/00_carga_completa.hwf`](hop/00_carga_completa.hwf) executa toda a carga em ordem: esvazia o esquema estrela, prepara o staging do MongoDB e roda os pipelines `03` a `17`.
 
 | Sequência | Pipelines | Responsabilidade |
 | :--- | :--- | :--- |
 | **Exploração UFS** | `01` a `02` (`*_ufs.hpl`) | Conferência dos períodos nos CSVs e filtragem exclusiva das turmas de graduação (gerando auxiliares em `saida/`). |
-| **Carga UFS** | `03` a `08` (`*_ufs.hpl`) | Povoamento das dimensões (`semestre`, `departamento`, `disciplina`, `professor`), carga de `fato_turma` e vinculação em `turma_professor`. |
+| **Carga UFS** | `03` a `08` (`*_ufs.hpl`) | Povoamento das dimensões (`semestre`, `departamento`, `disciplina`, `professor`), carga de `fato_turma` e vinculação em `turma_professor`. Gravação em lote (*Table Output*), porque a carga parte do esquema vazio. |
 | **Carga PostgreSQL** | `09` a `13` (`*_pg.hpl`) | Extração de dimensões, ofertas, vínculos docentes e cálculo de métricas de aprovação/reprovação a partir de `cursa`. |
+| **Extração MongoDB** | `13b_extrair_mongodb.hpl` | Leitura de 8 coleções com *MongoDB Input* e gravação no staging `etl_mongo`. |
 | **Integração MongoDB** | `14` a `17` (`*_mongo.hpl`) | Leitura do schema de staging `etl_mongo`, conciliação das turmas compartilhadas com o PostgreSQL (evitando duplicidade) e carga consolidada sob a origem `UNIVERSIDADE`. |
 
 ---
@@ -51,49 +52,70 @@ Os **17 pipelines** em `hop/` estão organizados por fonte e ordem de dependênc
 ## Estrutura do Repositório
 
 ```text
+├── config/                 # ambiente-exemplo.json (copiar para ambiente.json, fora do Git)
 ├── dados/ufs/              # CSVs oficiais do portal dados.ufs.br (2020–2026)
-├── hop/                    # 17 pipelines ETL (.hpl) do Apache Hop
-├── metadata/rdbms/         # Definições de conexão (dw_turmas.json e universidade_db.json)
+├── hop/                    # workflow 00_carga_completa.hwf e pipelines ETL (.hpl)
+├── metadata/               # conexões (PostgreSQL e MongoDB) e run configurations do Hop
 ├── saida/                  # CSVs auxiliares de validação de períodos da UFS
-├── scripts/                # Script Node/mongosh para extração do MongoDB (extrair_mongodb.js)
-├── sql/                    # DDLs do esquema estrela (01) e do staging MongoDB (02)
-├── IA-executar_carga_rds.sh # Script orquestrador da carga completa no Amazon RDS
-└── testar_*.sh             # Scripts automatizados de validação por entidade
-Como Executar e Validar
-1. Variáveis de Conexão
-As conexões configuradas em metadata/rdbms/ utilizam variáveis de ambiente para apontar para as instâncias na AWS:
+├── sql/                    # reset (00), esquema estrela (01) e staging do MongoDB (02)
+├── IA-testar_carga_rds.sh  # carga completa no Amazon RDS (Hop em Docker)
+└── IA-testar_*.sh          # scripts automatizados de validação por entidade
+```
 
-Destino (dw_turmas): DW_HOST, DW_PORT e DW_PASSWORD (usuário hop_etl).
+## Como Executar e Validar
 
-Origem Relacional (universidade_db): PG_ORIGEM_HOST e PG_ORIGEM_PASSWORD (usuário hop_reader).
+### 1. Variáveis de Conexão
 
-Origem NoSQL (universidade_mongo): URI/credenciais do usuário hop_reader informadas durante a extração do MongoDB.
+As conexões em `metadata/` usam variáveis de ambiente do Hop. Copie [`config/ambiente-exemplo.json`](config/ambiente-exemplo.json) para `config/ambiente.json` (ignorado pelo Git), preencha as senhas e crie um ambiente no Hop apontando para esse arquivo.
 
-2. Execução da Carga e Testes
-Com o Docker ativo no ambiente (Codespace ou máquina local):
+| Conexão | Banco | Usuário | Variáveis |
+| :--- | :--- | :--- | :--- |
+| `dw_turmas` | destino (RDS) | `hop_etl` | `DW_HOST`, `DW_PORT`, `DW_PASSWORD` |
+| `universidade_db` | Parte 1 (RDS) | `hop_reader` | `PG_ORIGEM_HOST`, `PG_ORIGEM_PORT`, `PG_ORIGEM_SSLMODE`, `PG_ORIGEM_PASSWORD` |
+| `universidade_mongo` | Parte 2 (EC2) | `hop_reader` | `MONGO_HOST`, `MONGO_PORT`, `MONGO_PASSWORD` |
 
-Bash
-# Executar o fluxo completo de extração e carga no RDS
-bash IA-executar_carga_rds.sh
+### 2. Execução da Carga
 
-# Rodar baterias individuais de validação
-bash testar_vinculos_ufs.sh
-bash testar_carga_postgresql.sh
-bash testar_mongodb.sh
-bash testar_fato_turmas.sh
-Resultados Consolidados no Data Warehouse
-Após a execução completa do ETL no dw_turmas, a base analítica apresenta os seguintes volumes:
+No **Hop GUI**: abra `hop/00_carga_completa.hwf`, selecione o projeto e o ambiente e clique em *Run*.
 
-Dimensões: 30 semestres, 238 departamentos, 13.021 disciplinas e 1.820 professores.
+Pelo terminal, com o Docker ativo (o script pergunta as senhas que não forem passadas):
 
-Fatos e Vínculos: 72.962 ofertas em dw.fato_turma e 79.956 associações em dw.turma_professor:
+```bash
+RDS_HOST=ENDPOINT_DO_RDS MONGO_HOST=IP_DA_EC2 bash IA-testar_carga_rds.sh
+```
 
-UFS: 72.934 ofertas e 1.405.168 matrículas (notas em NULL).
+O workflow começa esvaziando o esquema estrela, então pode ser executado várias vezes sem duplicar dados. Para deixar as tabelas vazias antes da apresentação, use [`sql/00_resetar_dw.sql`](sql/00_resetar_dw.sql).
 
-UNIVERSIDADE (PostgreSQL + MongoDB conciliados): 28 ofertas e 77 matrículas, sendo 17 ofertas consolidadas com cálculo de média, aprovados e reprovados (contemplando os registros originais e os inseridos via CRUD).
+**Rede da UFS:** a rede derruba conexões TLS na porta 5432. Use o hotspot do celular ou um túnel SSH pela EC2 e aponte `DW_HOST`/`PG_ORIGEM_HOST` para `localhost` e as portas para `15432`:
 
-Consultas de Demonstração
-SQL
+```bash
+ssh -f -N -i chave.pem -L 127.0.0.1:15432:ENDPOINT_DO_RDS:5432 ubuntu@IP_DA_EC2
+RDS_HOST=localhost RDS_PORT=15432 MONGO_HOST=IP_DA_EC2 bash IA-testar_carga_rds.sh
+```
+
+### 3. Testes por Entidade
+
+Cada script usa um PostgreSQL temporário como destino:
+
+```bash
+bash IA-testar_vinculos_ufs.sh
+bash IA-testar_carga_postgresql.sh
+bash IA-testar_mongodb.sh
+bash IA-testar_fato_turmas.sh
+```
+
+## Resultados Consolidados no Data Warehouse
+
+Após a execução completa do ETL no `dw_turmas`, a base analítica apresenta os seguintes volumes:
+
+* **Dimensões:** 30 semestres, 238 departamentos, 13.021 disciplinas e 1.820 professores.
+* **Fatos e Vínculos:** 72.962 ofertas em `dw.fato_turma` e 79.956 associações em `dw.turma_professor`:
+  * **UFS:** 72.934 ofertas e 1.405.168 matrículas (notas em `NULL`).
+  * **UNIVERSIDADE** (PostgreSQL + MongoDB conciliados): 28 ofertas e 77 matrículas, sendo 17 ofertas com média, aprovados e reprovados (registros originais e inseridos via CRUD).
+
+## Consultas de Demonstração
+
+```sql
 -- 1. Totais de ofertas, matrículas e notas por fonte integrada
 SELECT origem,
        COUNT(*) AS ofertas,
@@ -121,3 +143,4 @@ JOIN dw.dim_semestre s ON s.semestre_id = f.semestre_id
 WHERE s.ano = 2025 AND s.periodo = 1
 GROUP BY dep.departamento_id, dep.codigo, dep.nome
 ORDER BY total_matriculados DESC;
+```

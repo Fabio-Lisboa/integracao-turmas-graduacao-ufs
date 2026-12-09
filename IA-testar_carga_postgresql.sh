@@ -36,6 +36,8 @@ variaveis = {chave: os.environ[chave] for chave in (
     "DW_PASSWORD", "DW_HOST", "PG_ORIGEM_HOST", "PG_ORIGEM_PASSWORD",
 )}
 variaveis["DW_PORT"] = "5432"
+variaveis["PG_ORIGEM_PORT"] = os.environ.get("PG_ORIGEM_PORT", "5432")
+variaveis["PG_ORIGEM_SSLMODE"] = os.environ.get("PG_ORIGEM_SSLMODE", "require")
 with open(sys.argv[1], "w", encoding="utf-8") as arquivo:
     json.dump({"variables": [
         {"name": chave, "value": valor} for chave, valor in variaveis.items()

@@ -1,0 +1,21 @@
+{
+  "name": "universidade_mongo",
+  "connectionType": "STANDARD",
+  "hostname": "${MONGO_HOST}",
+  "port": "${MONGO_PORT}",
+  "dbName": "universidade_mongo",
+  "authenticationDatabaseName": "universidade_mongo",
+  "authenticationUser": "hop_reader",
+  "authenticationPassword": "${MONGO_PASSWORD}",
+  "authenticationMechanism": "SCRAM_SHA_1",
+  "readPreference": "PRIMARY",
+  "readPrefTagSets": "",
+  "usingAllReplicaSetMembers": false,
+  "usingSslSocketFactory": false,
+  "journaled": true,
+  "appName": "",
+  "connectTimeoutMs": "10000",
+  "socketTimeoutMs": "",
+  "replicationTimeoutMs": "",
+  "writeConcern": ""
+}
