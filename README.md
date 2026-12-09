@@ -58,8 +58,8 @@ Os pipelines em `hop/` estão organizados por fonte e ordem de dependência (dim
 ├── metadata/               # conexões (PostgreSQL e MongoDB) e run configurations do Hop
 ├── saida/                  # CSVs auxiliares de validação de períodos da UFS
 ├── sql/                    # reset (00), esquema estrela (01) e staging do MongoDB (02)
-├── IA-testar_carga_rds.sh  # carga completa no Amazon RDS (Hop em Docker)
-└── IA-testar_*.sh          # scripts automatizados de validação por entidade
+├── testar_carga_rds.sh  # carga completa no Amazon RDS (Hop em Docker)
+└── testar_*.sh          # scripts automatizados de validação por entidade
 ```
 
 ## Como Executar e Validar
@@ -81,7 +81,7 @@ No **Hop GUI**: abra `hop/00_carga_completa.hwf`, selecione o projeto e o ambien
 Pelo terminal, com o Docker ativo (o script pergunta as senhas que não forem passadas):
 
 ```bash
-RDS_HOST=ENDPOINT_DO_RDS MONGO_HOST=IP_DA_EC2 bash IA-testar_carga_rds.sh
+RDS_HOST=ENDPOINT_DO_RDS MONGO_HOST=IP_DA_EC2 bash testar_carga_rds.sh
 ```
 
 O workflow começa esvaziando o esquema estrela, então pode ser executado várias vezes sem duplicar dados. Para deixar as tabelas vazias antes da apresentação, use [`sql/00_resetar_dw.sql`](sql/00_resetar_dw.sql).
@@ -90,7 +90,7 @@ O workflow começa esvaziando o esquema estrela, então pode ser executado vári
 
 ```bash
 ssh -f -N -i chave.pem -L 127.0.0.1:15432:ENDPOINT_DO_RDS:5432 ubuntu@IP_DA_EC2
-RDS_HOST=localhost RDS_PORT=15432 MONGO_HOST=IP_DA_EC2 bash IA-testar_carga_rds.sh
+RDS_HOST=localhost RDS_PORT=15432 MONGO_HOST=IP_DA_EC2 bash testar_carga_rds.sh
 ```
 
 ### 3. Testes por Entidade
@@ -98,10 +98,10 @@ RDS_HOST=localhost RDS_PORT=15432 MONGO_HOST=IP_DA_EC2 bash IA-testar_carga_rds.
 Cada script usa um PostgreSQL temporário como destino:
 
 ```bash
-bash IA-testar_vinculos_ufs.sh
-bash IA-testar_carga_postgresql.sh
-bash IA-testar_mongodb.sh
-bash IA-testar_fato_turmas.sh
+bash testar_vinculos_ufs.sh
+bash testar_carga_postgresql.sh
+bash testar_mongodb.sh
+bash testar_fato_turmas.sh
 ```
 
 ## Resultados Consolidados no Data Warehouse
